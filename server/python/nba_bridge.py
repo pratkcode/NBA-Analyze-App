@@ -20,6 +20,7 @@ import sys
 import threading
 import time
 import traceback
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -477,8 +478,18 @@ def _try(fn, *args):
 # ---------------------------------------------------------------------------
 # Players
 
+# Letters that Unicode doesn't split into a base letter plus an accent.
+_PLAIN_LETTERS = str.maketrans({'đ': 'd', 'ø': 'o', 'ł': 'l', 'ı': 'i', 'ß': 'ss', 'æ': 'ae'})
+
+
+def search_key(text):
+    """Lowercase and strip accents, so "doncic" matches "Dončić" (and the other way round)."""
+    decomposed = unicodedata.normalize('NFKD', text or '')
+    return ''.join(c for c in decomposed if not unicodedata.combining(c)).lower().translate(_PLAIN_LETTERS)
+
+
 def m_search_players(q='', limit=12, season=None):
-    q = (q or '').strip().lower()
+    q = search_key(q).strip()
     if len(q) < 2:
         return []
     year = parse_season(season)
@@ -496,10 +507,10 @@ def m_search_players(q='', limit=12, season=None):
                           'last_name': last, 'is_active': True})
     matches = []
     for p in ALL_PLAYERS + extra:
-        name = p['full_name'].lower()
+        name = search_key(p['full_name'])
         if q not in name:
             continue
-        starts = name.startswith(q) or p['last_name'].lower().startswith(q)
+        starts = name.startswith(q) or search_key(p['last_name']).startswith(q)
         matches.append((0 if p['is_active'] else 1, 0 if starts else 1, p['full_name'], p))
     matches.sort(key=lambda m: m[:3])
     top = [m[3] for m in matches[:int(limit)]]
