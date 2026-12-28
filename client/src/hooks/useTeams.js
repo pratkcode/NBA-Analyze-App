@@ -1,8 +1,9 @@
 import { useApi } from './useApi'
 import {
   getTeams, getTeamList, getTeamProfile, getTeamHistory, compareTeams,
-  getStandings, getRecentGames, getScoreboard,
+  getStandings, getRecentGames, getScoreboard, getPredictions,
 } from '../services/api'
+import { scoreboardDelay } from '../utils/scoreboard'
 
 export const useTeams = season => useApi(() => getTeams(season), [season])
 export const useTeamList = () => useApi(() => getTeamList().then(r => r.data), [])
@@ -16,15 +17,5 @@ export const useRecentGames = (limit = 10) => useApi(() => getRecentGames(limit)
 // Today's games (or the next day with games): { date, is_today, games }
 export const useScoreboard = () => useApi(() => getScoreboard(), [], { pollDelay: scoreboardDelay })
 
-// Refresh every 30 s while games are on. Before tip-off, check at the next start time
-// (at most 5 minutes away). Stop once every game is final.
-const LIVE_REFRESH = 30 * 1000
-const PREGAME_REFRESH = 5 * 60 * 1000
-export function scoreboardDelay(board, now = Date.now()) {
-  if (!board?.is_today) return null
-  if (board.games.some(g => g.state === 'in')) return LIVE_REFRESH
-  const starts = board.games.filter(g => g.state === 'pre').map(g => new Date(g.start).getTime())
-  if (!starts.length) return null
-  const wait = Math.min(...starts) - now
-  return Number.isNaN(wait) ? PREGAME_REFRESH : Math.min(Math.max(wait, LIVE_REFRESH), PREGAME_REFRESH)
-}
+// Win chances for the same games, plus team ratings and the model's track record.
+export const usePredictions = () => useApi(() => getPredictions(), [], { pollDelay: scoreboardDelay })

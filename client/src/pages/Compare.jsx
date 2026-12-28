@@ -11,6 +11,7 @@ import { useComparePlayers } from '../hooks/usePlayers'
 import { useCompareTeams, useTeamList } from '../hooks/useTeams'
 import { currentSeason, seasonLabel } from '../utils/season'
 import { fixed, pct, signed } from '../utils/format'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 const COLORS = ['#7c5cff', '#00d8ff']
 
@@ -65,6 +66,7 @@ const TEAM_ROWS = [
 ]
 
 export default function Compare(){
+  usePageTitle('Compare')
   // Everything lives in the URL (?type=teams&a=ID&b=ID&season=YEAR) so comparisons can be shared.
   const [params, setParams] = useSearchParams()
   const type = params.get('type') === 'teams' ? 'teams' : 'players'

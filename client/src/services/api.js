@@ -26,6 +26,7 @@ export const compareTeams = (ids, season) => get('/teams/compare', { ids: ids.jo
 export const getStandings = season => get('/standings', { season })
 export const getRecentGames = (limit = 10) => get('/games/recent', { limit })
 export const getScoreboard = () => get('/scoreboard')
+export const getPredictions = () => get('/predictions')
 
 // Readable message from a failed request (the server sends { error }).
 export function errorMessage(err, fallback = 'Could not load data.') {

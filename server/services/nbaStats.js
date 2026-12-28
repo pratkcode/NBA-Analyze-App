@@ -22,6 +22,7 @@ class ApiError extends Error {
 }
 
 let child = null
+let stopping = false
 let ready = false
 let startError = null
 let nextId = 1
@@ -68,9 +69,10 @@ function start() {
   child.on('exit', code => {
     ready = false
     failAll(startError || 'NBA data service stopped unexpectedly. Retrying…')
+    if (stopping) return
     if (startError) return // setup problem: don't restart in a loop
     console.warn(`nba_api service exited (code ${code}); restarting in 2s`)
-    setTimeout(start, 2000)
+    setTimeout(() => { if (!stopping) start() }, 2000)
   })
 }
 
@@ -110,11 +112,12 @@ async function get(method, params = {}, ttl = 60) {
 
 // Load the league-wide data sets in the background so the first page view is fast.
 function warmUp() {
-  const steps = [['teams'], ['standings'], ['leaders', { stat: 'pts', limit: 10 }], ['scoreboard'], ['recent_games', { limit: 10 }]]
+  const steps = [['teams'], ['standings'], ['leaders', { stat: 'pts', limit: 10 }], ['scoreboard'], ['recent_games', { limit: 10 }], ['predictions']]
   steps.reduce((p, [m, params]) => p.then(() => get(m, params).catch(() => {})), Promise.resolve())
 }
 
 function stop() {
+  stopping = true
   if (child) child.kill()
 }
 

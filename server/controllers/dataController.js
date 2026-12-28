@@ -46,3 +46,4 @@ exports.compareTeams = handle('compare_teams', req => ({ ids: ids(req), ...seaso
 exports.standings = handle('standings', season, 300)
 exports.recentGames = handle('recent_games', req => ({ limit: int(req.query.limit, 10, 50), ...season(req) }), 120)
 exports.scoreboard = handle('scoreboard', () => ({}), 20)
+exports.predictions = handle('predictions', () => ({}), 20)

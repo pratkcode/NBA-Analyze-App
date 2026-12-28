@@ -8,6 +8,7 @@ import { Tabs, TableWrap, SortTh } from '../components/Stats'
 import { useTeams } from '../hooks/useTeams'
 import { currentSeason, seasonLabel } from '../utils/season'
 import { fixed, pct, signed } from '../utils/format'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 // Columns for the rankings table. `low` = lower is better (sorts ascending first).
 const COLUMNS = [
@@ -27,6 +28,7 @@ const COLUMNS = [
 ]
 
 export default function TeamStats(){
+  usePageTitle('Teams')
   const [params, setParams] = useSearchParams()
   const season = Number(params.get('season')) || currentSeason()
   const view = params.get('view') === 'rankings' ? 'rankings' : 'teams'

@@ -7,6 +7,7 @@ const LINKS = [
   { to: '/teams', label: 'Teams' },
   { to: '/players', label: 'Players' },
   { to: '/compare', label: 'Compare' },
+  { to: '/predictions', label: 'Predictions' },
 ]
 
 export default function Navbar(){

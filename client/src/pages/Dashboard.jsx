@@ -9,8 +9,10 @@ import TopScorers from '../components/TopScorers'
 import Leaderboard from '../components/Leaderboard'
 import TodaysGames from '../components/TodaysGames'
 import Standings from '../components/Standings'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 export default function Dashboard(){
+  usePageTitle('Dashboard')
   const { data: recent, loading: recentLoading, error: recentError, reload: reloadRecent } = useRecentGames(10)
   const games = recent?.games || []
 
@@ -41,7 +43,7 @@ export default function Dashboard(){
                     <span className="text-xs text-white/50 w-14 shrink-0">{shortDate(g.date)}</span>
                     <span className="flex-1 tabular-nums">
                       <ScoreTeam team={g.away} />
-                      <span className="text-white/40"> @ </span>
+                      <span className="text-white/40"> {g.neutral ? 'vs' : '@'} </span>
                       <ScoreTeam team={g.home} />
                     </span>
                     <span className="text-xs text-white/50">Final</span>

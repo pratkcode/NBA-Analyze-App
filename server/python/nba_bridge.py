@@ -30,6 +30,8 @@ from nba_api.stats.static import teams as static_teams
 from nba_api.stats import endpoints as ep
 from nba_api.live.nba.endpoints import scoreboard as live_scoreboard
 
+import elo
+
 # ---------------------------------------------------------------------------
 # Config
 
@@ -240,6 +242,18 @@ def fetch(key, ttl, fn, missing_status=502, missing_message='NBA.com returned no
         raise BridgeError(502, 'NBA.com did not respond. Please try again in a minute.') from last_err
 
 
+def derived(key, ttl, build):
+    """Keep a result calculated from fetched data in memory for a short time. Results built from
+    stale data are not kept, so every response that uses them is marked stale."""
+    entry = _mem_cache.get(key)
+    if entry and time.time() - entry['saved_at'] < ttl:
+        return entry['data']
+    data = build()
+    if not getattr(_ctx, 'stale', False):
+        _mem_cache[key] = {'saved_at': time.time(), 'data': data}
+    return data
+
+
 def nba_frames(endpoint_cls, **kwargs):
     """Call an nba_api stats endpoint and return its data sets as lists of records."""
     def run():
@@ -447,13 +461,7 @@ def league_players(year):
             p['qualified'] = qualified(p, max_gp)
         return {'players': out, 'max_gp': max_gp, 'qualified_count': len(pool)}
     # Built from cached pieces, so it's cheap to rebuild; cache the merged result briefly in memory.
-    key = f'league_players:{year}'
-    entry = _mem_cache.get(key)
-    if entry and time.time() - entry['saved_at'] < 5 * MIN:
-        return entry['data']
-    data = build()
-    _mem_cache[key] = {'saved_at': time.time(), 'data': data}
-    return data
+    return derived(f'league_players:{year}', 5 * MIN, build)
 
 
 def _player_row(year, player_id):
@@ -783,13 +791,25 @@ def m_standings(season=None):
 
 
 def _games_from_log(year):
-    """Pair up the two team rows of each game in the league game log."""
+    """Pair up the two team rows of each game in the league game log.
+    At neutral sites NBA.com lists both teams as away ("ORL @ NYK" and "NYK @ ORL"), so the
+    second one is shown as home and the game is marked neutral."""
     games = {}
     for r in _league_game_log(year):
-        g = games.setdefault(r['GAME_ID'], {'game_id': r['GAME_ID'], 'date': r['GAME_DATE']})
+        g = games.setdefault(r['GAME_ID'], {'game_id': r['GAME_ID'], 'date': r['GAME_DATE'], 'neutral': False})
         side = 'home' if 'vs.' in (r['MATCHUP'] or '') else 'away'
+        if side in g:
+            side = 'home' if side == 'away' else 'away'
+            g['neutral'] = True
         g[side] = {**team_brief(r['TEAM_ID']), 'score': r['PTS'], 'won': r['WL'] == 'W'}
     return [g for g in games.values() if 'home' in g and 'away' in g]
+
+
+def finished_games(year):
+    """Every finished regular-season game as elo.py expects it:
+    (date, home id, away id, home score, away score, neutral site)."""
+    return [(g['date'], g['home']['id'], g['away']['id'], g['home']['score'], g['away']['score'], g['neutral'])
+            for g in _games_from_log(year) if g['home']['won'] != g['away']['won']]
 
 
 def m_recent_games(limit=10, season=None):
@@ -930,6 +950,54 @@ def m_scoreboard():
     return {'date': today, 'is_today': True, 'games': []}
 
 
+# ---------------------------------------------------------------------------
+# Win predictions (see elo.py)
+
+ELO_FIRST_SEASON = 2016      # earlier seasons only give teams sensible starting ratings
+ELO_FIRST_TEST_SEASON = 2023  # first season not used to choose the model's settings
+
+
+def _elo_state(day):
+    """Ratings from every game before `day`, plus how past predictions turned out. Games on `day`
+    itself are left out, so a finished game still shows the prediction made before it."""
+    def build():
+        this_year = current_season_year()
+        seasons = {y: finished_games(y) for y in range(ELO_FIRST_SEASON, this_year + 1)}
+        seasons[this_year] = [g for g in seasons[this_year] if g[0] < day]
+        model, predictions = elo.replay(seasons)
+        tested = [y for y in predictions if y >= ELO_FIRST_TEST_SEASON and predictions[y]]
+        every = [p for y in tested for p in predictions[y]]
+        return model, {
+            'overall': elo.evaluate(every),
+            'seasons': [{'season': y, **elo.evaluate(predictions[y])} for y in reversed(tested)],
+            'calibration': elo.calibration(every),
+        }
+    return derived(f'elo:{day}', 10 * MIN, build)
+
+
+def m_predictions():
+    board = m_scoreboard()
+    day = board['date']
+    model, track_record = _elo_state(day)
+    games = []
+    for g in board['games']:
+        home, away = g['home'].get('id'), g['away'].get('id')
+        # Game ids start with 001 for preseason and 003 for All-Star games: nothing to predict.
+        if not home or not away or str(g['id'])[:3] in ('001', '003'):
+            continue
+        p = round(model.predict(home, away, day), 3)
+        games.append({**g, 'home_win_prob': p, 'away_win_prob': round(1 - p, 3),
+                      'home_b2b': model.is_back_to_back(home, day),
+                      'away_b2b': model.is_back_to_back(away, day)})
+    standings, _ = _try(_standings, current_season_year())
+    ratings = sorted(({
+        **team_brief(t), 'rating': round(r),
+        'wins': (standings or {}).get(t, {}).get('wins'), 'losses': (standings or {}).get(t, {}).get('losses'),
+    } for t, r in model.ratings.items()), key=lambda t: -t['rating'])
+    return {'date': day, 'is_today': board['is_today'], 'games': games, 'ratings': ratings,
+            'track_record': track_record}
+
+
 def m_meta():
     return {'season': current_season_year(), 'first_season': 1996}
 
@@ -952,6 +1020,7 @@ METHODS = {
     'standings': m_standings,
     'recent_games': m_recent_games,
     'scoreboard': m_scoreboard,
+    'predictions': m_predictions,
 }
 
 

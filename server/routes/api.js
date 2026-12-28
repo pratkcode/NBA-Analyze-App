@@ -25,5 +25,8 @@ router.get('/teams/:id/history', ctrl.teamHistory)
 router.get('/standings', ctrl.standings)
 router.get('/games/recent', ctrl.recentGames)
 router.get('/scoreboard', ctrl.scoreboard)
+router.get('/predictions', ctrl.predictions)
+
+router.use((req, res) => res.status(404).json({ error: 'Not found.' }))
 
 module.exports = router

@@ -26,6 +26,7 @@ React app  →  Express (/api)  →  python/nba_bridge.py  →  NBA.com (via nba
 
 - **`python/nba_bridge.py`** is the only code that talks to NBA.com. Express starts it
   automatically and restarts it if it crashes.
+- **`python/elo.py`** is the win prediction model, and **`python/backtest.py`** tunes and tests it.
 - **Throttling:** one NBA.com request at a time, at least ~0.8–1.2 s apart.
 - **Caching:** every response is saved to `server/.cache/nba/` (safe to delete). Current-season
   data refreshes every 15 min – 6 h depending on type; past seasons are kept for 30 days.
@@ -52,6 +53,7 @@ React app  →  Express (/api)  →  python/nba_bridge.py  →  NBA.com (via nba
 | `GET /standings?season=` | Conference standings |
 | `GET /games/recent` | Latest final scores |
 | `GET /scoreboard` | Today's games (or the next game day) |
+| `GET /predictions` | Win chances for those games, team Elo ratings and the model's track record |
 
 ## Where the numbers come from
 

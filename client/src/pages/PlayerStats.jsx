@@ -13,6 +13,7 @@ import { StatTile, MetricRow, Tabs, TableWrap } from '../components/Stats'
 import { usePlayerProfile, usePlayerCareer, usePlayerGameLog, usePlayerShots, usePlayerClutch } from '../hooks/usePlayers'
 import { currentSeason, seasonLabel } from '../utils/season'
 import { fixed, pct, signed, shortDate } from '../utils/format'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -44,6 +45,7 @@ const EXTRA = [
 
 export default function PlayerStats(){
   const { id } = useParams()
+  usePageTitle('Players')
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const season = Number(params.get('season')) || currentSeason()
@@ -88,6 +90,7 @@ export default function PlayerStats(){
 function PlayerView({ id, season, tab, onSeason, onTab }){
   const profile = usePlayerProfile(id, season)
   const p = profile.data?.player
+  usePageTitle(p?.full_name)
 
   if (profile.loading && !p) return <LoadingSkeleton className="h-64" />
   if (profile.error) return <Card><ErrorState error={profile.error} onRetry={profile.reload} /></Card>

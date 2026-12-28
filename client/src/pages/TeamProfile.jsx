@@ -9,6 +9,7 @@ import { StatTile, MetricRow, Tabs, TableWrap, SortTh } from '../components/Stat
 import { useTeamProfile, useTeamHistory } from '../hooks/useTeams'
 import { currentSeason, seasonLabel } from '../utils/season'
 import { fixed, pct, signed, shortDate, ordinal, tipoff } from '../utils/format'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -41,6 +42,7 @@ export default function TeamProfile(){
   }, { replace: true })
 
   const { data, loading, error, reload } = useTeamProfile(id, season)
+  usePageTitle(data?.team?.name || 'Teams')
 
   if (loading) return <div className="max-w-7xl mx-auto"><LoadingSkeleton className="h-64" /></div>
   if (error) return <div className="max-w-7xl mx-auto"><Card><ErrorState error={error} onRetry={reload} /></Card></div>
@@ -242,7 +244,7 @@ function Games({ data, teamId, season }){
                 <span className="w-14 text-xs text-white/50">{shortDate(g.date)}</span>
                 <span className={`w-5 font-semibold ${us.won ? 'text-emerald-400' : 'text-red-400'}`}>{us.won ? 'W' : 'L'}</span>
                 <span className="flex-1 flex items-center gap-2">
-                  <span className="text-white/40">{home ? 'vs' : '@'}</span>
+                  <span className="text-white/40">{home || g.neutral ? 'vs' : '@'}</span>
                   <img src={them.logo} alt="" className="w-5 h-5" loading="lazy" />
                   <Link to={`/teams/${them.id}`} className="hover:text-accent">{them.name}</Link>
                 </span>
