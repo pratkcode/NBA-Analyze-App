@@ -4,6 +4,9 @@ import React, { useState } from 'react'
 // Drawn with the hoop at the bottom, as seen by the shooter, so "Left Corner 3" is on the left.
 const LINE = 'rgba(255,255,255,0.22)'
 
+// 1-4 are quarters; 5 is the first overtime.
+const periodLabel = p => (p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `${p - 4}OT`)
+
 export default function ShotChart({ shots = [] }){
   const [filter, setFilter] = useState('all')
   const [hover, setHover] = useState(null)
@@ -36,7 +39,7 @@ export default function ShotChart({ shots = [] }){
         {hover && (
           <div className="absolute top-2 left-2 text-xs bg-[#141418] border border-white/10 rounded-md px-2 py-1 pointer-events-none">
             <span className={hover.made ? 'text-emerald-400' : 'text-red-400'}>{hover.made ? 'Made' : 'Missed'}</span>
-            {' '}· {hover.action} · {hover.distance} ft · Q{hover.period}
+            {' '}· {hover.action} · {hover.distance} ft · {periodLabel(hover.period)}
           </div>
         )}
       </div>

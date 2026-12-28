@@ -109,7 +109,7 @@ function PlayerView({ id, season, tab, onSeason, onTab }){
 
 function ProfileHeader({ player: p, season, onSeason, firstSeason }){
   const age = p.birthdate ? Math.floor((Date.now() - new Date(p.birthdate)) / (365.25 * 864e5)) : null
-  const draft = p.draft_year && p.draft_year !== 'Undrafted' ? `${p.draft_year} · Round ${p.draft_round} · Pick ${p.draft_number}` : 'Undrafted'
+  const draft = p.draft_year && p.draft_year !== 'Undrafted' ? `${p.draft_year} · R${p.draft_round} · #${p.draft_number}` : 'Undrafted'
   return (
     <Card className="mb-6 overflow-hidden">
       <div className="flex flex-col md:flex-row gap-6 md:items-end">
@@ -130,7 +130,8 @@ function ProfileHeader({ player: p, season, onSeason, firstSeason }){
             <Info label="Weight" value={p.weight && `${p.weight} lb`} />
             <Info label="Age" value={age} />
             <Info label="Experience" value={p.experience != null ? `${p.experience} yr${p.experience === 1 ? '' : 's'}` : null} />
-            <Info label={p.school ? 'College' : 'Country'} value={p.school || p.country} />
+            {/* NBA.com's "school" can be a college, a high school or a pro club abroad. */}
+            <Info label={p.school ? 'Before NBA' : 'Country'} value={p.school || p.country} />
             <Info label="Draft" value={draft} />
           </dl>
         </div>
@@ -147,7 +148,7 @@ function Info({ label, value }){
   return (
     <div>
       <dt className="text-xs text-white/40">{label}</dt>
-      <dd className="truncate">{value || '—'}</dd>
+      <dd className="break-words">{value || '—'}</dd>
     </div>
   )
 }
